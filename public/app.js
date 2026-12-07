@@ -5,6 +5,7 @@ const chips = document.getElementById("chips");
 const statusLine = document.getElementById("status");
 const orderLabel = document.getElementById("order");
 const list = document.getElementById("jobs");
+const showMoreButton = document.getElementById("show-more");
 const empty = document.getElementById("empty");
 const allCitiesButton = document.getElementById("all-cities");
 const resetSearchButton = document.getElementById("reset-search");
@@ -13,8 +14,10 @@ const cardTemplate = document.getElementById("job-card");
 
 // posted_on is a plain date (YYYY-MM-DD). Format it in UTC so it does not move by a day in other time zones.
 const dateFormat = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "UTC" });
+const PAGE_SIZE = 20;
 
 let jobs = [];
+let visibleCount = PAGE_SIZE;
 const chipCounts = new Map();
 
 async function start() {
@@ -51,7 +54,10 @@ function render() {
     countLabel.parentElement.classList.toggle("is-empty", count === 0);
   }
 
-  list.replaceChildren(...shown.map((job) => makeCard(job, query)));
+  list.replaceChildren(...shown.slice(0, visibleCount).map((job) => makeCard(job, query)));
+  const left = shown.length - visibleCount;
+  showMoreButton.hidden = left <= 0;
+  showMoreButton.textContent = `Show more jobs (${left} left)`;
   statusLine.textContent = describe(shown.length, text, city);
   orderLabel.hidden = shown.length < 2;
   clearSearchButton.hidden = !text;
@@ -118,19 +124,30 @@ function saveToUrl(text, city) {
   history.replaceState(null, "", query ? `?${query}` : location.pathname);
 }
 
+function applyFilters() {
+  visibleCount = PAGE_SIZE;
+  render();
+}
+
 function clearSearch() {
   searchBox.value = "";
-  render();
+  applyFilters();
   searchBox.focus();
 }
 
-searchBox.addEventListener("input", render);
-chips.addEventListener("change", render);
+searchBox.addEventListener("input", applyFilters);
+chips.addEventListener("change", applyFilters);
 clearSearchButton.addEventListener("click", clearSearch);
 resetSearchButton.addEventListener("click", clearSearch);
 allCitiesButton.addEventListener("click", () => {
   selectCity("");
+  applyFilters();
+});
+showMoreButton.addEventListener("click", () => {
+  const firstNew = visibleCount;
+  visibleCount += PAGE_SIZE;
   render();
+  list.children[firstNew].querySelector(".apply").focus();
 });
 form.addEventListener("submit", (event) => {
   event.preventDefault();

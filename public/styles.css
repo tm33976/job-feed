@@ -284,6 +284,12 @@ main {
   text-decoration: none;
 }
 
+.show-more {
+  display: block;
+  width: 100%;
+  margin-top: 0.75rem;
+}
+
 mark {
   border-radius: 0.2rem;
   background: var(--mark);
