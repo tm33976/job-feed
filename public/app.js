@@ -1,14 +1,21 @@
+const form = document.querySelector(".filters");
 const searchBox = document.getElementById("q");
-const citySelect = document.getElementById("city");
+const clearSearchButton = document.getElementById("clear-search");
+const chips = document.getElementById("chips");
 const statusLine = document.getElementById("status");
+const orderLabel = document.getElementById("order");
 const list = document.getElementById("jobs");
-const clearButton = document.getElementById("clear");
+const empty = document.getElementById("empty");
+const allCitiesButton = document.getElementById("all-cities");
+const resetSearchButton = document.getElementById("reset-search");
+const chipTemplate = document.getElementById("city-chip");
 const cardTemplate = document.getElementById("job-card");
 
 // posted_on is a plain date (YYYY-MM-DD). Format it in UTC so it does not move by a day in other time zones.
 const dateFormat = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "UTC" });
 
 let jobs = [];
+const chipCounts = new Map();
 
 async function start() {
   try {
@@ -21,11 +28,11 @@ async function start() {
   }
 
   const cities = [...new Set(jobs.map((job) => job.city))].sort();
-  for (const city of cities) citySelect.add(new Option(city, city));
+  for (const city of ["", ...cities]) chips.append(makeChip(city));
 
   const params = new URLSearchParams(location.search);
   const wantedCity = (params.get("city") || "").toLowerCase();
-  citySelect.value = cities.find((city) => city.toLowerCase() === wantedCity) || "";
+  selectCity(cities.find((city) => city.toLowerCase() === wantedCity) || "");
   searchBox.value = params.get("q") || "";
   render();
 }
@@ -33,23 +40,47 @@ async function start() {
 function render() {
   const text = searchBox.value.trim();
   const query = text.toLowerCase();
-  const city = citySelect.value;
+  const city = form.elements.city.value;
 
-  const matches = jobs.filter((job) =>
-    (!city || job.city === city) &&
-    (!query || `${job.title} ${job.company}`.toLowerCase().includes(query))
-  );
+  const found = jobs.filter((job) => !query || `${job.title} ${job.company}`.toLowerCase().includes(query));
+  const shown = city ? found.filter((job) => job.city === city) : found;
 
-  list.replaceChildren(...matches.map(makeCard));
-  statusLine.textContent = describe(matches.length, text, city);
-  clearButton.hidden = !text && !city;
+  for (const [chipCity, countLabel] of chipCounts) {
+    const count = chipCity ? found.filter((job) => job.city === chipCity).length : found.length;
+    countLabel.textContent = count;
+    countLabel.parentElement.classList.toggle("is-empty", count === 0);
+  }
+
+  list.replaceChildren(...shown.map((job) => makeCard(job, query)));
+  statusLine.textContent = describe(shown.length, text, city);
+  orderLabel.hidden = shown.length < 2;
+  clearSearchButton.hidden = !text;
+
+  empty.hidden = shown.length > 0;
+  allCitiesButton.hidden = !city || found.length === 0;
+  allCitiesButton.textContent = `Search all cities (${found.length})`;
+  resetSearchButton.hidden = !text;
+
   saveToUrl(text, city);
 }
 
-function makeCard(job) {
+function selectCity(city) {
+  for (const input of chips.querySelectorAll("input")) input.checked = input.value === city;
+  chips.querySelector(":checked").closest(".chip").scrollIntoView({ block: "nearest", inline: "nearest" });
+}
+
+function makeChip(city) {
+  const chip = chipTemplate.content.firstElementChild.cloneNode(true);
+  chip.querySelector("input").value = city;
+  chip.querySelector(".chip-name").textContent = city || "All";
+  chipCounts.set(city, chip.querySelector(".chip-count"));
+  return chip;
+}
+
+function makeCard(job, query) {
   const card = cardTemplate.content.firstElementChild.cloneNode(true);
-  card.querySelector(".title").textContent = job.title;
-  card.querySelector(".company").textContent = job.company;
+  highlight(card.querySelector(".title"), job.title, query);
+  highlight(card.querySelector(".company"), job.company, query);
   card.querySelector(".city").textContent = job.city;
   card.querySelector(".experience").textContent = job.experience;
   const posted = card.querySelector(".posted");
@@ -57,14 +88,25 @@ function makeCard(job) {
   posted.textContent = `Posted ${dateFormat.format(new Date(job.posted_on))}`;
   const apply = card.querySelector(".apply");
   apply.href = job.url;
-  apply.setAttribute("aria-label", `Apply for ${job.title} at ${job.company}`);
+  apply.setAttribute("aria-label", `Apply for ${job.title} at ${job.company} (opens in a new tab)`);
   return card;
+}
+
+function highlight(element, text, query) {
+  const start = query ? text.toLowerCase().indexOf(query) : -1;
+  if (start === -1) {
+    element.textContent = text;
+    return;
+  }
+  const mark = document.createElement("mark");
+  mark.textContent = text.slice(start, start + query.length);
+  element.replaceChildren(text.slice(0, start), mark, text.slice(start + query.length));
 }
 
 function describe(count, text, city) {
   const what = text ? ` for "${text}"` : "";
   const where = city ? ` in ${city}` : "";
-  if (count === 0) return `No fresher jobs${what}${where}. Try another city or a shorter word.`;
+  if (count === 0) return `No fresher jobs${what}${where}`;
   return `${count} fresher ${count === 1 ? "job" : "jobs"}${what}${where}`;
 }
 
@@ -76,14 +118,23 @@ function saveToUrl(text, city) {
   history.replaceState(null, "", query ? `?${query}` : location.pathname);
 }
 
-searchBox.addEventListener("input", render);
-citySelect.addEventListener("change", render);
-clearButton.addEventListener("click", () => {
+function clearSearch() {
   searchBox.value = "";
-  citySelect.value = "";
   render();
   searchBox.focus();
+}
+
+searchBox.addEventListener("input", render);
+chips.addEventListener("change", render);
+clearSearchButton.addEventListener("click", clearSearch);
+resetSearchButton.addEventListener("click", clearSearch);
+allCitiesButton.addEventListener("click", () => {
+  selectCity("");
+  render();
 });
-document.querySelector(".filters").addEventListener("submit", (event) => event.preventDefault());
+form.addEventListener("submit", (event) => {
+  event.preventDefault();
+  searchBox.blur();
+});
 
 start();

@@ -11,34 +11,65 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+  <svg class="sprite" aria-hidden="true">
+    <symbol id="icon-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol>
+    <symbol id="icon-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="icon-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+    <symbol id="icon-briefcase" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/></symbol>
+    <symbol id="icon-external" viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8"/></symbol>
+  </svg>
+
   <header class="top">
     <h1>Pehla Kadam</h1>
     <p class="tagline">Jobs for freshers, open to 0 or 1 year of experience</p>
   </header>
 
   <form class="filters" role="search">
-    <label class="visually-hidden" for="q">Search by role or company</label>
-    <input id="q" type="search" placeholder="Search role or company" autocomplete="off" enterkeyhint="search">
-    <label class="visually-hidden" for="city">City</label>
-    <select id="city">
-      <option value="">All cities</option>
-    </select>
+    <div class="search">
+      <svg class="icon search-icon" aria-hidden="true"><use href="#icon-search"/></svg>
+      <label class="visually-hidden" for="q">Search by role or company</label>
+      <input id="q" type="search" placeholder="Search role or company" autocomplete="off" enterkeyhint="search">
+      <button id="clear-search" class="clear-search" type="button" aria-label="Clear search" hidden>
+        <svg class="icon" aria-hidden="true"><use href="#icon-close"/></svg>
+      </button>
+    </div>
+    <fieldset class="cities">
+      <legend class="visually-hidden">City</legend>
+      <div id="chips" class="chips"></div>
+    </fieldset>
   </form>
 
   <main>
     <div class="status-row">
       <p id="status" class="status" aria-live="polite">Loading jobs...</p>
-      <button id="clear" class="clear" type="button" hidden>Clear</button>
+      <span id="order" class="order" hidden>Newest first</span>
     </div>
     <ul id="jobs" class="jobs"></ul>
+    <div id="empty" class="empty" hidden>
+      <p class="empty-hint">Try a shorter word or another city.</p>
+      <div class="empty-actions">
+        <button id="all-cities" class="button" type="button"></button>
+        <button id="reset-search" class="button" type="button">Clear search</button>
+      </div>
+    </div>
   </main>
+
+  <template id="city-chip">
+    <label class="chip"><input class="visually-hidden" type="radio" name="city"><span class="chip-name"></span><span class="chip-count"></span></label>
+  </template>
 
   <template id="job-card">
     <li class="job">
       <h2 class="title"></h2>
       <p class="company"></p>
-      <p class="tags"><span class="city"></span><span class="experience"></span><time class="posted"></time></p>
-      <a class="apply" target="_blank" rel="noopener">Apply</a>
+      <p class="facts">
+        <span class="fact"><svg class="icon" aria-hidden="true"><use href="#icon-pin"/></svg><span class="city"></span></span>
+        <span class="fact"><svg class="icon" aria-hidden="true"><use href="#icon-briefcase"/></svg><span class="experience"></span></span>
+      </p>
+      <div class="job-footer">
+        <time class="posted"></time>
+        <a class="apply" target="_blank" rel="noopener">Apply<svg class="icon" aria-hidden="true"><use href="#icon-external"/></svg></a>
+      </div>
     </li>
   </template>
 
