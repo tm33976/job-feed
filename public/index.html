@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pehla Kadam: jobs for freshers</title>
+  <meta name="description" content="Fresher jobs with a city filter and a search box.">
+  <meta name="theme-color" content="#f5f6f8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#101317" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="top">
+    <h1>Pehla Kadam</h1>
+    <p class="tagline">Jobs for freshers, open to 0 or 1 year of experience</p>
+  </header>
+
+  <form class="filters" role="search">
+    <label class="visually-hidden" for="q">Search by role or company</label>
+    <input id="q" type="search" placeholder="Search role or company" autocomplete="off" enterkeyhint="search">
+    <label class="visually-hidden" for="city">City</label>
+    <select id="city">
+      <option value="">All cities</option>
+    </select>
+  </form>
+
+  <main>
+    <div class="status-row">
+      <p id="status" class="status" aria-live="polite">Loading jobs...</p>
+      <button id="clear" class="clear" type="button" hidden>Clear</button>
+    </div>
+    <ul id="jobs" class="jobs"></ul>
+  </main>
+
+  <template id="job-card">
+    <li class="job">
+      <h2 class="title"></h2>
+      <p class="company"></p>
+      <p class="tags"><span class="city"></span><span class="experience"></span><time class="posted"></time></p>
+      <a class="apply" target="_blank" rel="noopener">Apply</a>
+    </li>
+  </template>
+
+  <script src="app.js" defer></script>
+</body>
+</html>
