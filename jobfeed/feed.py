@@ -1,15 +1,17 @@
 """Tiny job feed for freshers. Read data/jobs.json, clean it, and filter it."""
 import json, re
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 CITY_ALIASES = {"bangalore": "Bengaluru", "gurgaon": "Gurugram", "delhi": "New Delhi", "navi mumbai": "Mumbai"}
+TRACKING_PARAMS = {"gclid", "fbclid"}  # plus anything starting with utm_
 
 def load(path="data/jobs.json"):
     with open(path) as f:
         return json.load(f)
 
 def normalize_city(city):
-    c = city.strip()
-    return CITY_ALIASES.get(c, c.title())
+    c = " ".join(city.split())
+    return CITY_ALIASES.get(c.lower(), c.title())
 
 def min_years(experience):
     """Smallest number of years a post accepts. 'Fresher'/'Internship' = 0."""
@@ -17,18 +19,29 @@ def min_years(experience):
     if "fresher" in e or "intern" in e:
         return 0
     nums = re.findall(r"\d+", e)
-    return int(nums[-1]) if nums else None
+    return min(int(n) for n in nums) if nums else None
 
 def is_fresher(job):
     """A post is for freshers if it accepts 0 or 1 years."""
     y = min_years(job["experience"])
     return y is not None and y <= 1
 
+def _fold(text):
+    return " ".join(text.split()).lower()
+
+def _canonical_url(url):
+    """Same link with tracking params, #fragment and trailing slash removed."""
+    p = urlsplit(url.strip())
+    query = sorted((k, v) for k, v in parse_qsl(p.query, keep_blank_values=True)
+                   if not k.lower().startswith("utm_") and k.lower() not in TRACKING_PARAMS)
+    return urlunsplit((p.scheme.lower(), p.netloc.lower(), p.path.rstrip("/"), urlencode(query), ""))
+
 def dedupe(jobs):
-    """Remove the same post listed twice (same company + title + city)."""
+    """Remove the same post listed twice (same company + title + city + link), ignoring
+    case, city aliases and tracking params. Different links are different openings."""
     seen, out = set(), []
     for j in jobs:
-        k = (j["company"], j["title"], j["city"])
+        k = (_fold(j["company"]), _fold(j["title"]), normalize_city(j["city"]), _canonical_url(j.get("url") or ""))
         if k not in seen:
             seen.add(k)
             out.append(j)
